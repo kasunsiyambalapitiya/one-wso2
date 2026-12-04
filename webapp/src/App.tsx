@@ -167,11 +167,18 @@ import {
 } from "@features/marketing-ops/events/pages/EventsPages";
 import { eventPlatformRoutes } from "@features/marketing-ops/event-platform/routes";
 import IsacAskPage from "@features/marketing-ops/isac/ask/AskPage";
+import IsacCompaniesPage from "@features/marketing-ops/isac/companies/CompaniesPage";
+import IsacCompanyDetailPage from "@features/marketing-ops/isac/companies/CompanyDetailPage";
 import IsacDashboardPage from "@features/marketing-ops/isac/dashboard/DashboardPage";
 import IsacIngestionPage from "@features/marketing-ops/isac/ingestion/IngestionPage";
+import IsacG2IntelligencePage from "@features/marketing-ops/isac/intel/G2IntelligencePage";
+import IsacReoLeadsPage from "@features/marketing-ops/isac/intel/ReoLeadsPage";
 import IsacSignalDataPage from "@features/marketing-ops/isac/signals/SignalDataPage";
 import IsacLeadsPage from "@features/marketing-ops/isac/leads/LeadsPage";
 import IsacLeadDetailPage from "@features/marketing-ops/isac/leads/LeadDetailPage";
+import IsacAdvancedSearchPage from "@features/marketing-ops/isac/search/AdvancedSearchPage";
+import IsacDataManagementPage from "@features/marketing-ops/isac/admin/DataManagementPage";
+import IsacActivityLogPage from "@features/marketing-ops/isac/admin/ActivityLogPage";
 import {
   CrmUploadPipelinesPage,
   CrmUploadRecordsPage,
@@ -1132,6 +1139,8 @@ export default function App() {
             <Route path="pardot" element={<EmailWorkbenchSettingsPage />} />
             <Route path="events" element={<EventsSettingsPage />} />
             <Route path="events-notifications" element={<EventsNotificationsPage />} />
+            {isPreviewEnabled("isac") && <Route path="isac-data" element={<IsacDataManagementPage />} />}
+            {isPreviewEnabled("isac") && <Route path="isac-activity" element={<IsacActivityLogPage />} />}
           </Route>
           {/* Events → Lead Import. Held back by the `eventsLeadImport` preview flag. */}
           {isPreviewEnabled("eventsLeadImport") && (
@@ -1149,6 +1158,16 @@ export default function App() {
               />
               <Route path="marketing-ops/isac/dashboard" element={<IsacDashboardPage />} />
               <Route path="marketing-ops/isac/ask" element={<IsacAskPage />} />
+              <Route path="marketing-ops/isac/companies" element={<IsacCompaniesPage />} />
+              <Route path="marketing-ops/isac/companies/:companyId" element={<IsacCompanyDetailPage tab="overview" />} />
+              <Route
+                path="marketing-ops/isac/companies/:companyId/engagement"
+                element={<IsacCompanyDetailPage tab="engagement" />}
+              />
+              <Route path="marketing-ops/isac/companies/:companyId/contacts" element={<IsacCompanyDetailPage tab="contacts" />} />
+              <Route path="marketing-ops/isac/companies/:companyId/sources" element={<IsacCompanyDetailPage tab="sources" />} />
+              <Route path="marketing-ops/isac/companies/:companyId/reo" element={<IsacCompanyDetailPage tab="reo" />} />
+              <Route path="marketing-ops/isac/companies/:companyId/history" element={<IsacCompanyDetailPage tab="history" />} />
               <Route path="marketing-ops/isac/leads" element={<IsacLeadsPage />} />
               <Route
                 path="marketing-ops/isac/leads/:leadId"
@@ -1158,6 +1177,9 @@ export default function App() {
                 path="marketing-ops/isac/leads/:leadId/history"
                 element={<IsacLeadDetailPage tab="history" />}
               />
+              <Route path="marketing-ops/isac/advanced-search" element={<IsacAdvancedSearchPage />} />
+              <Route path="marketing-ops/isac/reo-leads" element={<IsacReoLeadsPage />} />
+              <Route path="marketing-ops/isac/g2-intelligence" element={<IsacG2IntelligencePage />} />
               <Route path="marketing-ops/isac/ingestion" element={<IsacIngestionPage />} />
               <Route path="marketing-ops/isac/signals" element={<IsacSignalDataPage />} />
               <Route path="marketing-ops/isac/signals/:source" element={<IsacSignalDataPage />} />
@@ -1384,8 +1406,10 @@ export default function App() {
               Finance path prefixes, same reason Due Diligence's own routes
               do above: a screen reachable from two different rails can't
               itself live under either one's own prefix. BankingAdminRoute
-              is the "any admin at all" gate; BankingAdminTabRoute is the
-              finer per-tab split (Change Requests is People-Ops-only). */}
+              is the "holds one of this section's roles" gate;
+              BankingAdminTabRoute is the finer per-tab split (Change Requests
+              is People-Ops-only, and a read-only report viewer gets Report
+              alone). */}
           <Route
             path="banking/admin"
             element={
@@ -1398,15 +1422,23 @@ export default function App() {
             <Route
               path="change-requests"
               element={
-                <BankingAdminTabRoute gateId="people-ops-admin">
+                <BankingAdminTabRoute segment="change-requests">
                   <ChangeRequestsTab />
                 </BankingAdminTabRoute>
               }
             />
+            {/* Report is the one tab a read-only report viewer may open; both
+                admins still reach it too. Each route passes only its own
+                `segment` and BankingAdminTabRoute looks the gate up in
+                BANKING_ADMIN_TABS, the same table the tab bar reads — one
+                source of truth on purpose. When the gate was named here as
+                well the two could disagree, and a tab the bar offered but its
+                own route refused sent the index redirect into a loop that
+                never settled. */}
             <Route
               path="report"
               element={
-                <BankingAdminTabRoute gateId="either-admin">
+                <BankingAdminTabRoute segment="report">
                   <ReportTab />
                 </BankingAdminTabRoute>
               }
@@ -1414,7 +1446,7 @@ export default function App() {
             <Route
               path="employee-operations"
               element={
-                <BankingAdminTabRoute gateId="either-admin">
+                <BankingAdminTabRoute segment="employee-operations">
                   <EmployeeOperationsTab />
                 </BankingAdminTabRoute>
               }
@@ -1422,7 +1454,7 @@ export default function App() {
             <Route
               path="admin"
               element={
-                <BankingAdminTabRoute gateId="either-admin">
+                <BankingAdminTabRoute segment="admin">
                   <AdminTab />
                 </BankingAdminTabRoute>
               }
