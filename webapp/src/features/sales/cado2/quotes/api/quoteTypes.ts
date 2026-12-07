@@ -583,6 +583,8 @@ export interface DraftInput {
   /** D151: one % per contract year, in order, when they differ; replaces partnerCommissionPercent. */
   readonly partnerCommissionByYear?: string[];
   readonly netTermsDays?: number;
+  /** D186: "See Special Terms" in place of a number of days. */
+  readonly paymentTermsSpecial?: boolean;
   /** The AM's special terms (D139); Deal Desk and Legal may override them during approval. */
   readonly specialTerms: { readonly enabled: boolean; readonly text?: string };
   readonly governingTerms: {
@@ -756,6 +758,8 @@ export interface VersionView {
   readonly partnerCommissionByYear?: string[] | null;
   readonly billingFrequency: BillingFrequency | null;
   readonly netTermsDays: number | null;
+  /** D186: "See Special Terms"; netTermsDays is then null. */
+  readonly paymentTermsSpecial: boolean;
   readonly specialTerms: {
     readonly enabled: boolean;
     readonly text: string | null;
@@ -980,8 +984,9 @@ export interface DocumentView {
 
 /** A version's documents and what the caller may do now. */
 export interface DocumentsView {
-  /** The owner, on an approved version not yet issued (DGD-2, DGD-3). */
+  /** Anyone who can open the quote, from the draft until the order form is issued (D190). */
   readonly canPreview: boolean;
+  /** The owner, on an approved version not yet issued (DGD-2). */
   readonly canIssue: boolean;
   /** What issuing today would set. */
   readonly issueDate: string;
